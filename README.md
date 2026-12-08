@@ -40,3 +40,12 @@ docker run -d \
 * `MAX_MEMORY` - optional fixed heap size (sets `-Xmx` and `-Xms`); if unset on the controller, the heap is sized by `MaxRAMPercentage`/`InitialRAMPercentage` in `JAVA_OPTS` (the agent image defaults to `2g`)
 * `CUSTOM_OPTS` - append additional options instead of completely overriding `JAVA_OPTS`
 * `TUNNEL` - set the `-tunnel` value for a Jenkins agent if using the TCP port
+
+## Why not Alpine?
+
+Alpine-based images were tried and dropped; Debian is a better fit for Jenkins:
+
+* **musl libc is slower for build workloads** - multithreaded native code is noticeably slower than on glibc (e.g. `git repack` ~50% slower, `git grep` ~2x, native memory allocation in the JVM ~50% slower, process spawning for `sh` steps ~60% slower). Preloading mimalloc and installing GNU tools narrows the gap but doesn't close it, since thread creation and process spawning are slower in musl itself.
+* **busybox tools behave differently** - `grep`, `find`, `xargs`, `tar`, `gzip`, `ps`, `getopt`, etc. are busybox by default; they are slower (`grep -r` ~8x) and lack GNU options pipelines commonly rely on (`grep -P`, `find -printf`, ...). Replacing them with GNU packages erodes most of the image size advantage.
+* **busybox `adduser` only honors one `-G`**, so the jenkins user silently ended up with the wrong primary group and without the `docker` group.
+* **the headless OpenJDK package lacks `libfontmanager`**, so the Jenkins controller won't start without the full JRE (which pulls in X11 libraries).
