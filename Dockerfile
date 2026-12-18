@@ -38,15 +38,19 @@ RUN wget -q -O /etc/apt/keyrings/githubcli-archive-keyring.gpg https://cli.githu
   apt-get install -y --no-install-recommends gh &&\
   rm -rf /var/lib/apt/lists/*
 
-ARG RUSH_VER
-
 # install rush
+ARG RUSH_VER
 RUN cd /tmp &&\
   wget -q -O rush_linux_amd64.tar.gz "https://github.com/shenwei356/rush/releases/download/${RUSH_VER}/rush_linux_amd64.tar.gz" &&\
   tar xvf rush_linux_amd64.tar.gz &&\
   rm rush_linux_amd64.tar.gz &&\
   chmod +x rush &&\
   mv rush /usr/local/bin/rush
+
+# install regctl
+ARG REGCTL_VER
+RUN wget -q -O /usr/local/bin/regctl "https://github.com/regclient/regclient/releases/download/${REGCTL_VER}/regctl-linux-$(dpkg --print-architecture)" &&\
+  chmod +x /usr/local/bin/regctl
 
 # copy in entrypoint
 COPY entrypoint.sh /entrypoint.sh
