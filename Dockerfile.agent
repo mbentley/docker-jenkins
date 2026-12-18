@@ -1,16 +1,34 @@
+# syntax=docker/dockerfile:1
+
+# download and extract helm in its own stage so only the binary is copied into the final image
+FROM --platform=$BUILDPLATFORM mbentley/debian:trixie AS helm
+ARG TARGETARCH
+ARG HELM_VER
+ADD "https://get.helm.sh/helm-${HELM_VER}-linux-${TARGETARCH}.tar.gz" /tmp/helm.tar.gz
+RUN tar --no-same-owner -xzf /tmp/helm.tar.gz -C /tmp &&\
+  mv "/tmp/linux-${TARGETARCH}/helm" /helm
+
+
 # rebased/repackaged base image that only updates existing packages
 FROM mbentley/debian:trixie
 LABEL maintainer="Matt Bentley <mbentley@mbentley.net>"
 
 ARG JENKINS_VER
-ARG JENKINS_URL
 ARG DEBIAN_FRONTEND=noninteractive
 
-# install jenkins agent
+# apt repo signing keys for docker (ascii armored; apt reads .asc keys directly so gnupg isn't needed) and github cli
+ADD --link --chmod=644 https://download.docker.com/linux/debian/gpg /etc/apt/keyrings/docker.asc
+ADD --link --chmod=644 https://cli.github.com/packages/githubcli-archive-keyring.gpg /etc/apt/keyrings/githubcli-archive-keyring.gpg
+
+# install packages (including the docker cli and github cli from their repos) and create the jenkins user
+#   ca-certificates is installed first since the base image doesn't have it and the docker/github repos are https; the
+#   second apt-get update keeps the debian lists from the first one so only the docker/github repos are downloaded
 RUN apt-get update &&\
-  apt-get install --no-install-recommends -y ca-certificates curl git-core gnupg jq less openjdk-25-jre-headless openssh-client parallel procps sudo tini wget xmlstarlet &&\
-  mkdir /usr/share/jenkins &&\
-  wget -nv -O /usr/share/jenkins/agent.jar "${JENKINS_URL}jnlpJars/agent.jar" &&\
+  apt-get install --no-install-recommends -y ca-certificates &&\
+  echo "deb [arch=\"$(dpkg --print-architecture)\" signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo "${VERSION_CODENAME}") stable" > /etc/apt/sources.list.d/docker.list &&\
+  echo "deb [arch=\"$(dpkg --print-architecture)\" signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list &&\
+  apt-get update &&\
+  apt-get install --no-install-recommends -y curl docker-ce-cli gh git-core jq less openjdk-25-jre-headless openssh-client parallel procps sudo tini wget xmlstarlet &&\
   mkdir -p /var/lib/jenkins &&\
   chown -R 510:510 /var/lib/jenkins &&\
   groupadd -g 510 jenkins &&\
@@ -21,44 +39,34 @@ RUN apt-get update &&\
   chmod 0440 /etc/sudoers.d/jenkinsnosudo &&\
   rm -rf /var/lib/apt/lists/*
 
-# install docker cli from the docker repos
+# standalone files; --link layers don't depend on the layers below them, so they stay cached (and the push can skip
+#   them) when the layers above change
+ARG TARGETARCH
+
+# jenkins agent; 755 since --chmod also applies to the /usr/share/jenkins directory that ADD creates
+ARG JENKINS_URL
+ADD --link --chmod=755 "${JENKINS_URL}jnlpJars/agent.jar" /usr/share/jenkins/agent.jar
+
+# docker buildx plugin
 ARG BUILDX_VER
-RUN wget -q -O - https://download.docker.com/linux/debian/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg &&\
-  echo "deb [arch=\"$(dpkg --print-architecture)\" signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian $(. /etc/os-release && echo "${VERSION_CODENAME}") stable" > /etc/apt/sources.list.d/docker.list &&\
-  apt-get update &&\
-  apt-get install -y --no-install-recommends docker-ce-cli &&\
-  rm -rf /var/lib/apt/lists/* &&\
-  wget -q -O /tmp/docker-buildx "https://github.com/docker/buildx/releases/download/${BUILDX_VER}/buildx-${BUILDX_VER}.linux-amd64" &&\
-  chmod +x /tmp/docker-buildx &&\
-  mkdir -p /usr/libexec/docker/cli-plugins &&\
-  mv /tmp/docker-buildx /usr/libexec/docker/cli-plugins/docker-buildx
+ADD --link --chmod=755 "https://github.com/docker/buildx/releases/download/${BUILDX_VER}/buildx-${BUILDX_VER}.linux-${TARGETARCH}" /usr/libexec/docker/cli-plugins/docker-buildx
 
-# install github cli from the github repos
-RUN wget -q -O /etc/apt/keyrings/githubcli-archive-keyring.gpg https://cli.github.com/packages/githubcli-archive-keyring.gpg &&\
-  chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg &&\
-  echo "deb [arch=\"$(dpkg --print-architecture)\" signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list &&\
-  apt-get update &&\
-  apt-get install -y --no-install-recommends gh &&\
-  rm -rf /var/lib/apt/lists/*
-
-# install regctl
+# regctl
 ARG REGCTL_VER
-RUN wget -q -O /usr/local/bin/regctl "https://github.com/regclient/regclient/releases/download/${REGCTL_VER}/regctl-linux-$(dpkg --print-architecture)" &&\
-  chmod +x /usr/local/bin/regctl
+ADD --link --chmod=755 "https://github.com/regclient/regclient/releases/download/${REGCTL_VER}/regctl-linux-${TARGETARCH}" /usr/local/bin/regctl
 
-# install helm
-RUN wget -q -O - "https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4" | bash
-
-# install yq
+# yq
 ARG YQ_VER
-RUN wget -q "https://github.com/mikefarah/yq/releases/download/${YQ_VER}/yq_linux_amd64" -O /usr/local/bin/yq &&\
-    chmod +x /usr/local/bin/yq
+ADD --link --chmod=755 "https://github.com/mikefarah/yq/releases/download/${YQ_VER}/yq_linux_${TARGETARCH}" /usr/local/bin/yq
+
+# helm
+COPY --link --from=helm /helm /usr/local/bin/helm
 
 # copy in entrypoint
-COPY entrypoint.sh /entrypoint.sh
+COPY --link entrypoint.sh /entrypoint.sh
 
 # copy in discord_notify.sh script
-COPY discord_notify.sh /usr/local/bin/discord_notify.sh
+COPY --link discord_notify.sh /usr/local/bin/discord_notify.sh
 
 # drop from root to jenkins
 USER jenkins
