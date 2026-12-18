@@ -43,6 +43,12 @@ docker run -d \
 * `CUSTOM_OPTS` - append additional options instead of completely overriding `JAVA_OPTS`
 * `TUNNEL` - set the `-tunnel` value for a Jenkins agent if using the TCP port
 
+## Build Arguments
+
+* `APT_REMAP_URL` - optional base URL of an [apt-cacher-ng](https://www.unix-ag.uni-kl.de/~bloch/acng/) instance with remaps for the third party apt repos so they are cached too (e.g. `http://acng.example.com:3142`); the repos are only pointed at it during the build and are set back to the upstream URLs in the image. When unset, the upstream repos are used. Expected remaps:
+  * controller: `/jenkins` -> `https://pkg.jenkins.io/debian-stable`
+  * agent: `/docker` -> `https://download.docker.com/linux/debian` and `/github-cli` -> `https://cli.github.com/packages`
+
 ## Why not Alpine?
 
 Alpine-based images were tried and dropped; Debian is a better fit for Jenkins:
