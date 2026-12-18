@@ -8,7 +8,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 
 # install jenkins agent
 RUN apt-get update &&\
-  apt-get install --no-install-recommends -y bzip2 ca-certificates curl fontconfig git-core gnupg jq less lynx openjdk-25-jre-headless openssh-client parallel patch psmisc sudo tini w3m wget xmlstarlet &&\
+  apt-get install --no-install-recommends -y ca-certificates curl git-core gnupg jq less openjdk-25-jre-headless openssh-client parallel sudo tini wget xmlstarlet &&\
   mkdir /usr/share/jenkins &&\
   wget -nv -O /usr/share/jenkins/agent.jar "${JENKINS_URL}jnlpJars/agent.jar" &&\
   mkdir -p /var/lib/jenkins &&\
@@ -40,15 +40,6 @@ RUN wget -q -O /etc/apt/keyrings/githubcli-archive-keyring.gpg https://cli.githu
   apt-get update &&\
   apt-get install -y --no-install-recommends gh &&\
   rm -rf /var/lib/apt/lists/*
-
-# install rush
-ARG RUSH_VER
-RUN cd /tmp &&\
-  wget -q -O rush_linux_amd64.tar.gz "https://github.com/shenwei356/rush/releases/download/${RUSH_VER}/rush_linux_amd64.tar.gz" &&\
-  tar xvf rush_linux_amd64.tar.gz &&\
-  rm rush_linux_amd64.tar.gz &&\
-  chmod +x rush &&\
-  mv rush /usr/local/bin/rush
 
 # install regctl
 ARG REGCTL_VER

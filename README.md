@@ -17,6 +17,8 @@ docker run -d \
    mbentley/jenkins
 ```
 
+The controller image only contains what Jenkins itself needs (plus `git` and `openssh-client` for SCM polling and lightweight checkouts); it is meant to run with `0` executors on the built-in node. Job tooling (docker CLI, buildx, `gh`, `regctl`, `helm`, `yq`, `jq`, etc.) is only in the agent image.
+
 Note: Jenkins runs as the user `jenkins` in the container.  The jenkins user uid & gid are `510` in case a volume is used for the data in `/var/lib/jenkins`.
 
 ## Jenkins Agent
