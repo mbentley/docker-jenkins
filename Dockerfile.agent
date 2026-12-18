@@ -21,6 +21,7 @@ ADD --link --chmod=644 https://download.docker.com/linux/debian/gpg /etc/apt/key
 ADD --link --chmod=644 https://cli.github.com/packages/githubcli-archive-keyring.gpg /etc/apt/keyrings/githubcli-archive-keyring.gpg
 
 # install packages (including the docker cli and github cli from their repos) and create the jenkins user
+#   bzip2 is needed by env_parallel (parallel runs `bzip2 -9` to pass the environment, but the package doesn't depend on it)
 #   ca-certificates is installed first since the base image doesn't have it and the docker/github repos are https; the
 #   second apt-get update keeps the debian lists from the first one so only the docker/github repos are downloaded
 #   APT_REMAP_URL (optional) is the base url of an apt-cacher-ng with /docker and /github-cli remaps so those repos are
@@ -38,7 +39,7 @@ RUN DOCKER_REPO="https://download.docker.com/linux/debian" &&\
     sed -i "s#${GITHUB_CLI_REPO}#${APT_REMAP_URL}/github-cli#" /etc/apt/sources.list.d/github-cli.list;\
   fi &&\
   apt-get update &&\
-  apt-get install --no-install-recommends -y curl docker-ce-cli gh git-core jq less openjdk-25-jre-headless openssh-client parallel procps sudo tini wget xmlstarlet &&\
+  apt-get install --no-install-recommends -y bzip2 curl docker-ce-cli gh git-core jq less openjdk-25-jre-headless openssh-client parallel procps sudo tini wget xmlstarlet &&\
   if [ -n "${APT_REMAP_URL}" ]; then\
     sed -i "s#${APT_REMAP_URL}/docker#${DOCKER_REPO}#" /etc/apt/sources.list.d/docker.list &&\
     sed -i "s#${APT_REMAP_URL}/github-cli#${GITHUB_CLI_REPO}#" /etc/apt/sources.list.d/github-cli.list;\
