@@ -8,7 +8,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 # install jenkins; the controller only runs jenkins itself (executors are set to 0), so job tooling lives in Dockerfile.agent
 #   git (and openssh-client for ssh remotes) is still needed on the controller for SCM polling and lightweight checkout of Jenkinsfiles
 RUN apt-get update &&\
-  apt-get install --no-install-recommends -y ca-certificates curl fontconfig git-core gnupg less libharfbuzz0b openjdk-25-jre-headless openssh-client tini wget &&\
+  apt-get install --no-install-recommends -y ca-certificates curl fontconfig git-core gnupg less libharfbuzz0b openjdk-25-jre-headless openssh-client procps tini wget &&\
   wget -q -O - "https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key" | gpg --dearmor -o /etc/apt/keyrings/jenkins.gpg &&\
   echo "deb [arch=\"$(dpkg --print-architecture)\" signed-by=/etc/apt/keyrings/jenkins.gpg] http://pkg.jenkins.io/debian-stable binary/" > /etc/apt/sources.list.d/jenkins.list &&\
   apt-get update &&\

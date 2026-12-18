@@ -8,7 +8,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 
 # install jenkins agent
 RUN apt-get update &&\
-  apt-get install --no-install-recommends -y ca-certificates curl git-core gnupg jq less openjdk-25-jre-headless openssh-client parallel sudo tini wget xmlstarlet &&\
+  apt-get install --no-install-recommends -y ca-certificates curl git-core gnupg jq less openjdk-25-jre-headless openssh-client parallel procps sudo tini wget xmlstarlet &&\
   mkdir /usr/share/jenkins &&\
   wget -nv -O /usr/share/jenkins/agent.jar "${JENKINS_URL}jnlpJars/agent.jar" &&\
   mkdir -p /var/lib/jenkins &&\
