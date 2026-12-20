@@ -26,12 +26,11 @@ ADD --link --chmod=644 https://cli.github.com/packages/githubcli-archive-keyring
 #   second apt-get update keeps the debian lists from the first one so only the docker/github repos are downloaded
 #   APT_REMAP_URL (optional) is the base url of an apt-cacher-ng with /docker (of https://download.docker.com/linux) and
 #   /github-cli remaps so those repos are cached too; the repos are only pointed at it for the install and are set back
-#   to upstream so the image doesn't reference it. apt connects to it directly (DIRECT) since apt-cacher-ng rejects remap
-#   requests sent through it as a proxy (e.g. with an http_proxy build arg) with a 403. when unset, the upstream repos
-#   are used
+#   to upstream so the image doesn't reference it. when unset, the upstream repos are used. if http_proxy is also set,
+#   set no_proxy to the APT_REMAP_URL host name as apt-cacher-ng rejects remap requests sent through it as a proxy with
+#   a 403
 ARG APT_REMAP_URL
 RUN DOCKER_REPO="https://download.docker.com/linux/debian" &&\
-  APT_REMAP_OPTS="" &&\
   GITHUB_CLI_REPO="https://cli.github.com/packages" &&\
   apt-get update &&\
   apt-get install --no-install-recommends -y ca-certificates &&\
@@ -39,11 +38,10 @@ RUN DOCKER_REPO="https://download.docker.com/linux/debian" &&\
   echo "deb [arch=\"$(dpkg --print-architecture)\" signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] ${GITHUB_CLI_REPO} stable main" > /etc/apt/sources.list.d/github-cli.list &&\
   if [ -n "${APT_REMAP_URL}" ]; then\
     sed -i "s#${DOCKER_REPO}#${APT_REMAP_URL}/docker/debian#" /etc/apt/sources.list.d/docker.list &&\
-    sed -i "s#${GITHUB_CLI_REPO}#${APT_REMAP_URL}/github-cli#" /etc/apt/sources.list.d/github-cli.list &&\
-    APT_REMAP_OPTS="-o Acquire::http::Proxy::$(echo "${APT_REMAP_URL}" | sed -E 's#^[a-z]+://([^/:]+).*#\1#')=DIRECT";\
+    sed -i "s#${GITHUB_CLI_REPO}#${APT_REMAP_URL}/github-cli#" /etc/apt/sources.list.d/github-cli.list;\
   fi &&\
-  apt-get update ${APT_REMAP_OPTS} &&\
-  apt-get install ${APT_REMAP_OPTS} --no-install-recommends -y bzip2 curl docker-ce-cli gh git-core jq less openjdk-25-jre-headless openssh-client parallel procps sudo tini wget xmlstarlet &&\
+  apt-get update &&\
+  apt-get install --no-install-recommends -y bzip2 curl docker-ce-cli gh git-core jq less openjdk-25-jre-headless openssh-client parallel procps sudo tini wget xmlstarlet &&\
   if [ -n "${APT_REMAP_URL}" ]; then\
     sed -i "s#${APT_REMAP_URL}/docker/debian#${DOCKER_REPO}#" /etc/apt/sources.list.d/docker.list &&\
     sed -i "s#${APT_REMAP_URL}/github-cli#${GITHUB_CLI_REPO}#" /etc/apt/sources.list.d/github-cli.list;\

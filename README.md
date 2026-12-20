@@ -46,7 +46,7 @@ docker run -d \
 ## Build Arguments
 
 * `JENKINS_VER` - optional Jenkins LTS version to install (e.g. `2.580.3`); when unset, the latest LTS is used
-* `APT_REMAP_URL` - agent only; optional base URL of an [apt-cacher-ng](https://www.unix-ag.uni-kl.de/~bloch/acng/) instance with `/docker` -> `https://download.docker.com/linux` and `/github-cli` -> `https://cli.github.com/packages` remaps so the third party apt repos are cached too (e.g. `http://acng.example.com:3142`); the repos are only pointed at it during the build and are set back to the upstream URLs in the image. When unset, the upstream repos are used.
+* `APT_REMAP_URL` - agent only; optional base URL of an [apt-cacher-ng](https://www.unix-ag.uni-kl.de/~bloch/acng/) instance with `/docker` -> `https://download.docker.com/linux` and `/github-cli` -> `https://cli.github.com/packages` remaps so the third party apt repos are cached too (e.g. `http://acng.example.com:3142`); the repos are only pointed at it during the build and are set back to the upstream URLs in the image. When unset, the upstream repos are used. If you also pass an `http_proxy` build arg, pass `no_proxy` with the apt-cacher-ng host name too (e.g. `--build-arg no_proxy=acng.example.com`); apt-cacher-ng rejects remap requests sent through it as a proxy with a `403`.
 
 ## Why not Alpine?
 
