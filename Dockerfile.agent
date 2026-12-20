@@ -24,9 +24,9 @@ ADD --link --chmod=644 https://cli.github.com/packages/githubcli-archive-keyring
 #   bzip2 is needed by env_parallel (parallel runs `bzip2 -9` to pass the environment, but the package doesn't depend on it)
 #   ca-certificates is installed first since the base image doesn't have it and the docker/github repos are https; the
 #   second apt-get update keeps the debian lists from the first one so only the docker/github repos are downloaded
-#   APT_REMAP_URL (optional) is the base url of an apt-cacher-ng with /docker and /github-cli remaps so those repos are
-#   cached too; the repos are only pointed at it for the install and are set back to upstream so the image doesn't
-#   reference it. when unset, the upstream repos are used
+#   APT_REMAP_URL (optional) is the base url of an apt-cacher-ng with /docker (of https://download.docker.com/linux) and
+#   /github-cli remaps so those repos are cached too; the repos are only pointed at it for the install and are set back
+#   to upstream so the image doesn't reference it. when unset, the upstream repos are used
 ARG APT_REMAP_URL
 RUN DOCKER_REPO="https://download.docker.com/linux/debian" &&\
   GITHUB_CLI_REPO="https://cli.github.com/packages" &&\
@@ -35,13 +35,13 @@ RUN DOCKER_REPO="https://download.docker.com/linux/debian" &&\
   echo "deb [arch=\"$(dpkg --print-architecture)\" signed-by=/etc/apt/keyrings/docker.asc] ${DOCKER_REPO} $(. /etc/os-release && echo "${VERSION_CODENAME}") stable" > /etc/apt/sources.list.d/docker.list &&\
   echo "deb [arch=\"$(dpkg --print-architecture)\" signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] ${GITHUB_CLI_REPO} stable main" > /etc/apt/sources.list.d/github-cli.list &&\
   if [ -n "${APT_REMAP_URL}" ]; then\
-    sed -i "s#${DOCKER_REPO}#${APT_REMAP_URL}/docker#" /etc/apt/sources.list.d/docker.list &&\
+    sed -i "s#${DOCKER_REPO}#${APT_REMAP_URL}/docker/debian#" /etc/apt/sources.list.d/docker.list &&\
     sed -i "s#${GITHUB_CLI_REPO}#${APT_REMAP_URL}/github-cli#" /etc/apt/sources.list.d/github-cli.list;\
   fi &&\
   apt-get update &&\
   apt-get install --no-install-recommends -y bzip2 curl docker-ce-cli gh git-core jq less openjdk-25-jre-headless openssh-client parallel procps sudo tini wget xmlstarlet &&\
   if [ -n "${APT_REMAP_URL}" ]; then\
-    sed -i "s#${APT_REMAP_URL}/docker#${DOCKER_REPO}#" /etc/apt/sources.list.d/docker.list &&\
+    sed -i "s#${APT_REMAP_URL}/docker/debian#${DOCKER_REPO}#" /etc/apt/sources.list.d/docker.list &&\
     sed -i "s#${APT_REMAP_URL}/github-cli#${GITHUB_CLI_REPO}#" /etc/apt/sources.list.d/github-cli.list;\
   fi &&\
   mkdir -p /var/lib/jenkins &&\
