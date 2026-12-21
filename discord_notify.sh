@@ -1,11 +1,13 @@
 #!/bin/bash
 # Notify Discord of a Jenkins build event.
-# Usage: discord_notify.sh failure|fixed|aborted|changed
+# Usage: discord_notify.sh failure|fixed|aborted|changed|unstable [details_file]
 # Reads DISCORD_WEBHOOK, JOB_NAME, BUILD_NUMBER, BUILD_URL from the Jenkins environment.
+# If details_file is given and not empty, its contents are added to the message.
 
 set -euo pipefail
 
 SCENARIO="${1:-}"
+DETAILS_FILE="${2:-}"
 
 case "${SCENARIO}" in
   failure)
@@ -20,13 +22,23 @@ case "${SCENARIO}" in
   changed)
     TITLE="Changed! - ${JOB_NAME}"
     COLOR=16750848 ;; # 0xFFAA00
+  unstable)
+    TITLE="Unstable! - ${JOB_NAME}"
+    COLOR=16763904 ;; # 0xFFCC00
   *)
-    echo "Usage: $0 failure|fixed|aborted|changed" >&2
+    echo "Usage: $0 failure|fixed|aborted|changed|unstable [details_file]" >&2
     exit 1
     ;;
 esac
 
 DESC="$(printf '**Job**: %s\n**Build #**: [%s](%sstages/)' "${JOB_NAME}" "${BUILD_NUMBER}" "${BUILD_URL}")"
+
+# add the details, if any; keep well under Discord's 4096 character embed description limit
+if [[ -n "${DETAILS_FILE}" && -s "${DETAILS_FILE}" ]]
+then
+  DETAILS="$(head -c 3500 "${DETAILS_FILE}")"
+  DESC="$(printf '%s\n\n%s' "${DESC}" "${DETAILS}")"
+fi
 
 PAYLOAD="$(jq -n \
   --arg title "${TITLE}" \
