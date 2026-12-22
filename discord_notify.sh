@@ -31,7 +31,11 @@ case "${SCENARIO}" in
     ;;
 esac
 
-DESC="$(printf '**Job**: %s\n**Build #**: [%s](%sstages/)' "${JOB_NAME}" "${BUILD_NUMBER}" "${BUILD_URL}")"
+# the description is markdown: escape markdown characters in the job name (test__foo would otherwise start an underline)
+#   and percent-encode underscores in the link, so a job name's '__' can't pair with one in the URL
+JOB_NAME_MD="$(printf '%s' "${JOB_NAME}" | sed 's/[\\`*_~|]/\\&/g')"
+BUILD_URL_MD="${BUILD_URL//_/%5F}"
+DESC="$(printf '**Job**: %s\n**Build #**: [%s](%sstages/)' "${JOB_NAME_MD}" "${BUILD_NUMBER}" "${BUILD_URL_MD}")"
 
 # add the details, if any; keep well under Discord's 4096 character embed description limit
 if [[ -n "${DETAILS_FILE}" && -s "${DETAILS_FILE}" ]]
